@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Economies of Scale Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#f4f6fa;--card:#fff;--fg:#1d2433;--mu:#5c667a;--bd:#d9dfea;--ac:#2a5bd7;--ac2:#e8eefc;--ok:#0f7b4a;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b2030;--fg:#e8ecf5;--mu:#9aa5bb;--bd:#2d3550;--ac:#7aa2ff;--ac2:#232c48;--ok:#4cd48f;--bad:#ff8a80}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b2030;--fg:#e8ecf5;--mu:#9aa5bb;--bd:#2d3550;--ac:#7aa2ff;--ac2:#232c48;--ok:#4cd48f;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 Sarabun,system-ui,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:1.6rem;margin:.2em 0}h2{font-size:1.2rem;margin:0 0 .5em}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:16px 0}
+p.mu,.mu{color:var(--mu);margin:.2em 0}
+textarea,input[type=text]{width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit}
+textarea{min-height:170px;font-family:ui-monospace,Menlo,monospace}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:640px){.g{grid-template-columns:1fr}}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac2);color:var(--ac);cursor:pointer;font-weight:600}
+button.p{background:var(--ac);color:#fff}button:hover{filter:brightness(1.08)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sc{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid var(--bd);padding:6px 9px;text-align:right;white-space:nowrap}th{background:var(--ac2);text-align:center}td:first-child,td.l{text-align:left}
+.vd{padding:12px 14px;border-radius:10px;background:var(--ac2);border-left:5px solid var(--ac);margin:8px 0}
+.gl{margin:10px 0 0;padding:10px 14px;border:1px dashed var(--bd);border-radius:10px;font-size:.92rem}.gl dt{font-weight:700;margin-top:6px}.gl dd{margin:0 0 0 1em;color:var(--mu)}
+.cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:16px}
+.ch{background:#fff;border-radius:10px;border:1px solid var(--bd);padding:10px;color:#222}.ch h3{margin:0 0 6px;font-size:1rem}.cv{height:320px;position:relative}
+.ch label{font-size:.9rem;margin-right:10px}.err{color:var(--bad);font-weight:600}
+</style></head><body><div class="w">
+<header><div><h1 data-k="title"></h1><p class="mu" data-k="sub"></p></div>
+<button id="lg" onclick="toggleLang()"></button></header>
+
+<div class="card"><h2 data-k="inp"></h2>
+<p class="mu" data-k="hint"></p>
+<div class="g"><div><textarea id="d" spellcheck="false"></textarea></div>
+<div><label class="mu" data-k="uq"></label><input type="text" id="uq"><br><br><label class="mu" data-k="uc"></label><input type="text" id="uc"></div></div>
+<div class="bar"><button onclick="sample()" data-k="try"></button><button class="p" onclick="run()" data-k="run"></button><button onclick="reset()" data-k="reset"></button></div>
+<p id="msg" class="err"></p></div>
+
+<div id="out" hidden>
+<div class="card"><h2 data-k="s1"></h2><div id="vd"></div><div id="tb"></div>
+<div class="bar"><button class="p" onclick="xl()" data-k="xl"></button></div></div>
+<div class="card"><h2 data-k="s2"></h2><div id="cg" class="cg"></div></div>
+</div>
+<p class="mu" data-k="foot"></p>
+</div>
+<script>
+const L={th:{
+title:"เครื่องคำนวณการประหยัดต่อขนาด (Economies of Scale)",sub:"วิเคราะห์ความสัมพันธ์ระหว่างปริมาณผลผลิตกับต้นทุนรวม ด้วยต้นทุนเฉลี่ย ต้นทุนหน่วยสุดท้าย และสมการถดถอยแบบ log-log",
+inp:"1) กรอกข้อมูล",hint:"กรอกข้อมูล 1 แถวต่อ 1 ระดับการผลิต ในรูปแบบ  ปริมาณผลผลิต (Q) แล้วตามด้วย ต้นทุนรวม (TC)  คั่นด้วยจุลภาค เว้นวรรค หรือแท็บ (ห้ามใส่เครื่องหมายคั่นหลักพัน) ต้องมีอย่างน้อย 3 แถว และค่าต้องมากกว่า 0",
+uq:"หน่วยของผลผลิต (เช่น ชิ้น, ตัน)",uc:"หน่วยของต้นทุน (เช่น บาท)",def_q:"หน่วย",def_c:"บาท",
+try:"ทดลองข้อมูลตัวอย่าง",run:"ประมวลผลข้อมูล",reset:"รีเซ็ต",xl:"ดาวน์โหลดตารางเป็น Excel",
+s1:"2) ตารางค่าสถิติ",s2:"3) กราฟ",png:"ดาวน์โหลด PNG",lab:"แสดงตัวเลขในกราฟ",
+e_few:"ต้องมีข้อมูลอย่างน้อย 3 แถวที่เป็นตัวเลขมากกว่า 0 (ตรวจสอบรูปแบบ Q, TC)",e_dl:"ฟังก์ชันดาวน์โหลดใช้ไม่ได้ในมุมมองนี้ กรุณาเปิดหน้านี้ในเบราว์เซอร์ปกติ",
+foot:"หมายเหตุ: ผลวิเคราะห์เป็นเครื่องมือประกอบการเรียนรู้และการตัดสินใจเบื้องต้น ผลจริงขึ้นกับคุณภาพและจำนวนข้อมูล",
+t1:"ตารางที่ 1 ต้นทุนเฉลี่ย ต้นทุนหน่วยสุดท้าย และความยืดหยุ่นของต้นทุน",
+h1:["ลำดับ","Q","TC","AC = TC/Q","MC = ΔTC/ΔQ","%ΔQ","%ΔTC","Ec = %ΔTC/%ΔQ","S = 1/Ec","ผลลัพธ์"],
+st:{e:"ประหยัดต่อขนาด",c:"คงที่ต่อขนาด",d:"ไม่ประหยัดต่อขนาด"},
+t2:"ตารางที่ 2 สรุปแบบจำลองถดถอย ln(TC) = ln(a) + b·ln(Q)",
+mk:["จำนวนข้อมูล (n)","สหสัมพันธ์ (R)","R²","Adjusted R²","S.E. ของการประมาณ","F","Sig. ของ F","ดัชนีการประหยัดต่อขนาด (1/b)","ทดสอบ H0: b = 1 (t)","Sig. ของการทดสอบ b = 1","AC ต่ำสุดในข้อมูล","ที่ Q =","AC เปลี่ยนจากแรกถึงสุดท้าย (%)"],
+t3:"ตารางที่ 3 ค่าสัมประสิทธิ์ถดถอย",h3:["ตัวแปร","B","S.E.","t","Sig. (p)","CI 95% ต่ำ","CI 95% สูง"],c0:"ค่าคงที่ ln(a)",c1:"ln(Q) → b (ความยืดหยุ่นของต้นทุน)",c2:"a = exp(ln a)",
+t4:"ตารางที่ 4 สถิติเชิงพรรณนา",h4:["ตัวแปร","n","ค่าเฉลี่ย","มัธยฐาน","S.D.","ต่ำสุด","สูงสุด","CV (%)"],
+v_e:"ข้อสรุป: มีการประหยัดต่อขนาดอย่างมีนัยสำคัญ (b < 1 และต่างจาก 1 ที่ระดับ 0.05) ต้นทุนเพิ่มช้ากว่าผลผลิต ต้นทุนเฉลี่ยต่อหน่วยจึงลดลงเมื่อผลิตมากขึ้น",
+v_d:"ข้อสรุป: มีการไม่ประหยัดต่อขนาดอย่างมีนัยสำคัญ (b > 1 และต่างจาก 1 ที่ระดับ 0.05) ต้นทุนเพิ่มเร็วกว่าผลผลิต ต้นทุนเฉลี่ยต่อหน่วยสูงขึ้นเมื่อผลิตมากขึ้น",
+v_c:"ข้อสรุป: b ไม่ต่างจาก 1 อย่างมีนัยสำคัญทางสถิติ จึงสรุปได้ว่าต้นทุนเพิ่มสัดส่วนเดียวกับผลผลิต (ผลได้ต่อขนาดคงที่)",
+g1:[["AC (ต้นทุนเฉลี่ย)","ต้นทุนรวมหารด้วยปริมาณ ผลิตหนึ่งหน่วยเสียต้นทุนเท่าใดโดยเฉลี่ย"],["MC (ต้นทุนหน่วยสุดท้าย)","ต้นทุนที่เพิ่มขึ้นเมื่อผลิตเพิ่มอีกหนึ่งหน่วย คำนวณจากการเปลี่ยนแปลงระหว่างสองระดับการผลิตที่ติดกัน"],["%ΔQ, %ΔTC","ร้อยละการเปลี่ยนแปลงของผลผลิตและต้นทุนรวมเทียบกับระดับก่อนหน้า"],["Ec (ความยืดหยุ่นของต้นทุน)","Ec < 1 ประหยัดต่อขนาด, Ec = 1 คงที่, Ec > 1 ไม่ประหยัดต่อขนาด"],["S (ระดับการประหยัดต่อขนาด)","S = 1/Ec = AC/MC ถ้า S > 1 แสดงว่าประหยัดต่อขนาด"]],
+g2:[["R, R²","ความสัมพันธ์ระหว่าง ln Q กับ ln TC และสัดส่วนความแปรปรวนของ ln TC ที่อธิบายได้ด้วยแบบจำลอง ยิ่งใกล้ 1 ยิ่งพอดีกับข้อมูล"],["Adjusted R²","R² ที่ปรับตามจำนวนข้อมูล"],["S.E. ของการประมาณ","ความคลาดเคลื่อนมาตรฐานของ ln TC ยิ่งน้อยยิ่งแม่นยำ"],["F และ Sig. ของ F","ทดสอบว่าแบบจำลองโดยรวมอธิบายต้นทุนได้หรือไม่ Sig. < 0.05 แสดงว่ามีนัยสำคัญ"],["ดัชนี 1/b","มากกว่า 1 แสดงว่าประหยัดต่อขนาด เช่น 1.25 หมายถึงเพิ่มผลผลิต 1% ต้นทุนเพิ่มประมาณ 0.8%"],["ทดสอบ b = 1","ทดสอบว่า b ต่างจาก 1 หรือไม่ ใช้ตัดสินว่าการประหยัดหรือไม่ประหยัดต่อขนาดมีนัยสำคัญทางสถิติ"],["AC ต่ำสุดในข้อมูล","ระดับผลผลิตที่ต้นทุนเฉลี่ยต่ำที่สุดในชุดข้อมูล (ประมาณ Minimum Efficient Scale)"]],
+g3:[["B (b)","ถ้า Q เพิ่มขึ้น 1% ต้นทุนรวมจะเพิ่มขึ้นประมาณ b% (ความยืดหยุ่นของต้นทุนต่อผลผลิต)"],["S.E., t, Sig.","ความคลาดเคลื่อนมาตรฐานของสัมประสิทธิ์ ค่าสถิติ t และระดับนัยสำคัญ (p < 0.05 ถือว่าต่างจาก 0)"],["CI 95%","ช่วงความเชื่อมั่น 95% ของสัมประสิทธิ์"],["a","ค่าคงที่ในรูปเดิม TC = a·Q^b"]],
+g4:[["ค่าเฉลี่ย / มัธยฐาน","ค่ากลางของข้อมูล"],["S.D.","ส่วนเบี่ยงเบนมาตรฐาน ความกระจายของข้อมูล"],["CV (%)","สัมประสิทธิ์การแปรผัน = S.D./ค่าเฉลี่ย × 100 ใช้เทียบความกระจายต่างหน่วย"]],
+ch:["ต้นทุนเฉลี่ย (AC) ตามระดับผลผลิต","ต้นทุนหน่วยสุดท้าย (MC) เทียบ ต้นทุนเฉลี่ย (AC)","ต้นทุนรวม (TC) ตามระดับผลผลิต","กระจาย ln(Q) กับ ln(TC) พร้อมเส้นถดถอย","ความยืดหยุ่นของต้นทุน (Ec) แต่ละช่วง","ต้นทุนรวมจริง กับเส้นแบบจำลอง TC = a·Q^b"],
+fit:"เส้นถดถอย",obs:"ข้อมูลจริง",one:"Ec = 1"},
+en:{
+title:"Economies of Scale Calculator",sub:"Analyze the relationship between output and total cost using average cost, marginal cost and a log-log regression",
+inp:"1) Enter data",hint:"One row per production level: output (Q) followed by total cost (TC), separated by comma, space or tab (no thousands separators). At least 3 rows, all values greater than 0.",
+uq:"Output unit (e.g. units, tons)",uc:"Cost unit (e.g. USD)",def_q:"units",def_c:"USD",
+try:"Try sample data",run:"Process data",reset:"Reset",xl:"Download tables as Excel",
+s1:"2) Statistical tables",s2:"3) Charts",png:"Download PNG",lab:"Show values on chart",
+e_few:"Need at least 3 numeric rows with values above 0 (check the Q, TC format)",e_dl:"Download is not available in this view. Please open the page in a regular browser.",
+foot:"Note: results are for learning and preliminary decisions; accuracy depends on data quality and sample size.",
+t1:"Table 1 Average cost, marginal cost and cost elasticity",
+h1:["No.","Q","TC","AC = TC/Q","MC = ΔTC/ΔQ","%ΔQ","%ΔTC","Ec = %ΔTC/%ΔQ","S = 1/Ec","Result"],
+st:{e:"Economies of scale",c:"Constant returns",d:"Diseconomies of scale"},
+t2:"Table 2 Regression summary: ln(TC) = ln(a) + b·ln(Q)",
+mk:["Observations (n)","Correlation (R)","R²","Adjusted R²","Std. error of estimate","F","Sig. of F","Scale economies index (1/b)","Test H0: b = 1 (t)","Sig. of b = 1 test","Lowest AC in data","at Q =","AC change first to last (%)"],
+t3:"Table 3 Regression coefficients",h3:["Variable","B","S.E.","t","Sig. (p)","95% CI low","95% CI high"],c0:"Constant ln(a)",c1:"ln(Q) → b (cost elasticity)",c2:"a = exp(ln a)",
+t4:"Table 4 Descriptive statistics",h4:["Variable","n","Mean","Median","S.D.","Min","Max","CV (%)"],
+v_e:"Conclusion: significant economies of scale (b < 1 and different from 1 at the 0.05 level). Cost grows more slowly than output, so average cost falls as output rises.",
+v_d:"Conclusion: significant diseconomies of scale (b > 1 and different from 1 at the 0.05 level). Cost grows faster than output, so average cost rises as output rises.",
+v_c:"Conclusion: b is not statistically different from 1, so cost rises in proportion to output (constant returns to scale).",
+g1:[["AC (average cost)","Total cost divided by quantity: the average cost of producing one unit."],["MC (marginal cost)","Extra cost of producing one more unit, computed between two adjacent output levels."],["%ΔQ, %ΔTC","Percentage change in output and total cost relative to the previous level."],["Ec (cost elasticity)","Ec < 1 economies of scale, Ec = 1 constant, Ec > 1 diseconomies of scale."],["S (degree of scale economies)","S = 1/Ec = AC/MC. S > 1 indicates economies of scale."]],
+g2:[["R, R²","Correlation between ln Q and ln TC, and the share of variance in ln TC explained by the model. Closer to 1 is a better fit."],["Adjusted R²","R² adjusted for sample size."],["Std. error of estimate","Standard error of ln TC residuals; smaller is more precise."],["F and Sig. of F","Tests whether the model explains cost overall. Sig. < 0.05 means significant."],["Index 1/b","Above 1 means economies of scale; e.g. 1.25 means a 1% rise in output raises cost by about 0.8%."],["Test b = 1","Tests whether b differs from 1, i.e. whether the scale effect is statistically significant."],["Lowest AC in data","Output level with the lowest average cost in the data (a rough Minimum Efficient Scale)."]],
+g3:[["B (b)","If Q rises 1%, total cost rises about b% (cost elasticity of output)."],["S.E., t, Sig.","Standard error, t statistic and significance (p < 0.05 means different from 0)."],["95% CI","95% confidence interval of the coefficient."],["a","Constant in the original form TC = a·Q^b."]],
+g4:[["Mean / Median","Central values of the data."],["S.D.","Standard deviation, the spread of the data."],["CV (%)","Coefficient of variation = S.D./mean × 100; compares spread across units."]],
+ch:["Average cost (AC) by output level","Marginal cost (MC) vs average cost (AC)","Total cost (TC) by output level","Scatter of ln(Q) vs ln(TC) with regression line","Cost elasticity (Ec) by step","Observed total cost and fitted curve TC = a·Q^b"],
+fit:"Regression line",obs:"Observed",one:"Ec = 1"}};
+const SAMPLES=["100 5000\n200 8200\n300 10900\n400 13200\n500 15300\n600 17200\n700 19000\n800 20700","100 4000\n200 8500\n300 14000\n400 20500\n500 28000\n600 36500\n700 46000\n800 56500","100 5100\n200 10300\n300 14900\n400 20200\n500 25000\n600 29800\n700 35300\n800 40100"];
+let lang="th",si=0,R=null,charts=[],DL=null;
+const $=id=>document.getElementById(id),t=k=>L[lang][k],esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+if(window.claude&&claude.use)claude.use("downloads").then(d=>DL=d).catch(()=>{});
+async function save(name,data){if(!DL){$("msg").textContent=t("e_dl");return}try{await DL.save({filename:name,data})}catch(e){}}
+function f(x,d=4){return isFinite(x)?(+x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"-"}
+const fp=p=>!isFinite(p)?"-":p<0.0001?"<0.0001":p.toFixed(4);
+function lg(x){const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5];let y=x,s0=x+5.5;s0-=(x+.5)*Math.log(s0);let s=1.000000000190015;for(let j=0;j<6;j++)s+=c[j]/++y;return -s0+Math.log(2.5066282746310005*s/x)}
+function bcf(a,b,x){const q=a+b,p=a+1,m1=a-1;let c=1,d=1-q*x/p;if(Math.abs(d)<1e-30)d=1e-30;d=1/d;let h=d;for(let m=1;m<=200;m++){const m2=2*m;let aa=m*(b-m)*x/((m1+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;h*=d*c;aa=-(a+m)*(q+m)*x/((a+m2)*(p+m2));d=1+aa*d;if(Math.abs(d)<1e-30)d=1e-30;c=1+aa/c;if(Math.abs(c)<1e-30)c=1e-30;d=1/d;const dl=d*c;h*=dl;if(Math.abs(dl-1)<3e-12)break}return h}
+function ib(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lg(a+b)-lg(a)-lg(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b}
+const pT=(tv,df)=>isFinite(tv)?ib(df/(df+tv*tv),df/2,.5):0;
+function tcrit(df){let lo=0,hi=200;for(let i=0;i<80;i++){const m=(lo+hi)/2;pT(m,df)>0.05?lo=m:hi=m}return(lo+hi)/2}
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length,sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,x)=>s+(x-m)**2,0)/(a.length-1))},med=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+function sample(){$("d").value=SAMPLES[si%3];si++;$("uq").value=t("def_q");$("uc").value=t("def_c");$("msg").textContent=""}
+function reset(){$("d").value="";$("uq").value="";$("uc").value="";$("msg").textContent="";$("out").hidden=true;charts.forEach(c=>c.destroy());charts=[];R=null;si=0}
+function run(){
+ $("msg").textContent="";
+ const rows=$("d").value.split(/\n/).map(l=>l.trim().split(/[\s,;]+/).map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1])&&a[0]>0&&a[1]>0).map(a=>[a[0],a[1]]).sort((a,b)=>a[0]-b[0]);
+ if(rows.length<3){$("msg").textContent=t("e_few");return}
+ const n=rows.length,Q=rows.map(r=>r[0]),TC=rows.map(r=>r[1]),AC=rows.map((r,i)=>TC[i]/Q[i]);
+ const MC=[NaN],pq=[NaN],ptc=[NaN],Ec=[NaN];
+ for(let i=1;i<n;i++){const dq=Q[i]-Q[i-1];MC.push((TC[i]-TC[i-1])/dq);pq.push(dq/Q[i-1]*100);ptc.push((TC[i]-TC[i-1])/TC[i-1]*100);Ec.push(ptc[i]/pq[i])}
+ const x=Q.map(Math.log),y=TC.map(Math.log),mx=mean(x),my=mean(y);
+ let Sxx=0,Sxy=0,Syy=0;for(let i=0;i<n;i++){Sxx+=(x[i]-mx)**2;Sxy+=(x[i]-mx)*(y[i]-my);Syy+=(y[i]-my)**2}
+ if(Sxx===0){$("msg").textContent=t("e_few");return}
+ const b=Sxy/Sxx,a=my-b*mx,SSR=b*Sxy,SSE=Math.max(Syy-SSR,0),df=n-2,s2=SSE/df,se=Math.sqrt(s2/Sxx),seA=Math.sqrt(s2*(1/n+mx*mx/Sxx)),R2=SSR/Syy,adj=1-(1-R2)*(n-1)/df,F=SSR/s2,tb=b/se,tA=a/seA,tb1=(b-1)/se,tc=tcrit(df);
+ const pb=pT(tb,df),pA=pT(tA,df),pb1=pT(tb1,df);
+ const im=AC.indexOf(Math.min(...AC));
+ R={n,Q,TC,AC,MC,pq,ptc,Ec,a,b,R2,pb1,pb,df,seA,se,tA,tb,tc,s2,adj,F,im,ses:Math.sqrt(s2),tb1,
+  verdict:pb1<0.05?(b<1?"v_e":"v_d"):"v_c"};
+ charts.forEach(c=>c.destroy());charts=[];$("out").hidden=false;render();$("out").scrollIntoView({behavior:"smooth"});
+}
+function model(){
+ const r=R,U=l=>[l];const st=e=>!isFinite(e)?"-":e<0.99?t("st").e:e>1.01?t("st").d:t("st").c;
+ const T1=r.Q.map((q,i)=>[i+1,f(q,2),f(r.TC[i],2),f(r.AC[i]),f(r.MC[i]),f(r.pq[i],2),f(r.ptc[i],2),f(r.Ec[i]),f(1/r.Ec[i]),st(r.Ec[i])]);
+ const m=t("mk"),T2=[[m[0],r.n],[m[1],f(Math.sqrt(r.R2))],[m[2],f(r.R2)],[m[3],f(r.adj)],[m[4],f(r.ses)],[m[5],f(r.F)],[m[6],fp(r.pb)],[m[7],f(1/r.b)],[m[8],f(r.tb1)],[m[9],fp(r.pb1)],[m[10],f(r.AC[r.im])],[m[11],f(r.Q[r.im],2)],[m[12],f((r.AC[r.n-1]/r.AC[0]-1)*100,2)]];
+ const lo=(c,s)=>f(c-r.tc*s),hi=(c,s)=>f(c+r.tc*s),la=Math.log;
+ const T3=[[t("c0"),f(r.a),f(r.seA),f(r.tA),fp(pT(r.tA,r.df)),lo(r.a,r.seA),hi(r.a,r.seA)],[t("c1"),f(r.b),f(r.se),f(r.tb),fp(r.pb),lo(r.b,r.se),hi(r.b,r.se)],[t("c2"),f(Math.exp(r.a)),"-","-","-","-","-"]];
+ const uq=$("uq").value||t("def_q"),uc=$("uc").value||t("def_c");
+ const ds=(nm,v)=>[nm,v.length,f(mean(v),2),f(med(v),2),f(sd(v),2),f(Math.min(...v),2),f(Math.max(...v),2),f(sd(v)/mean(v)*100,2)];
+ const T4=[ds("Q ("+uq+")",r.Q),ds("TC ("+uc+")",r.TC),ds("AC ("+uc+"/"+uq+")",r.AC)];
+ return[{k:"1",title:t("t1"),head:t("h1"),rows:T1,g:t("g1")},{k:"2",title:t("t2"),head:[lang=="th"?"สถิติ":"Statistic",lang=="th"?"ค่า":"Value"],rows:T2,g:t("g2")},{k:"3",title:t("t3"),head:t("h3"),rows:T3,g:t("g3")},{k:"4",title:t("t4"),head:t("h4"),rows:T4,g:t("g4")}];
+}
+function render(){
+ if(!R)return;
+ $("vd").innerHTML='<div class="vd"><b>b = '+f(R.b)+'</b> | 1/b = '+f(1/R.b)+' | R² = '+f(R.R2)+'<br>'+t(R.verdict)+'</div>';
+ $("tb").innerHTML=model().map(m=>'<h3>'+esc(m.title)+'</h3><div class="sc"><table><tr>'+m.head.map(h=>'<th>'+esc(h)+'</th>').join("")+'</tr>'+m.rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(i==0?' class="l"':'')+'>'+esc(c)+'</td>').join("")+'</tr>').join("")+'</table></div><dl class="gl">'+m.g.map(g=>'<dt>'+esc(g[0])+'</dt><dd>'+esc(g[1])+'</dd>').join("")+'</dl>').join("");
+ buildCharts();
+}
+function xl(){
+ const wb=XLSX.utils.book_new(),ms=model();
+ ms.forEach(m=>{const aoa=[[m.title],[],m.head,...m.rows,[],...m.g.map(g=>[g[0],g[1]])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),"Table "+m.k)});
+ save("economies_of_scale.xlsx",XLSX.write(wb,{type:"array",bookType:"xlsx"}));
+}
+Chart.register(ChartDataLabels);
+const bg={id:"bg",beforeDraw(c){const x=c.ctx;x.save();x.globalCompositeOperation="destination-over";x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.restore()}};
+const fm=v=>v==null?"":(typeof v=="object"?+v.y:+v).toFixed(2);
+function buildCharts(){
+ charts.forEach(c=>c.destroy());charts=[];
+ const r=R,uq=esc($("uq").value||t("def_q")),uc=esc($("uc").value||t("def_c")),lab=r.Q.map(String),C=["#2a5bd7","#e0572c","#1b9e77","#8e44ad"];
+ const ax=(x,y,extra={})=>({responsive:true,maintainAspectRatio:false,scales:{x:{title:{display:true,text:x},...(extra.x||{})},y:{title:{display:true,text:y},...(extra.y||{})}}});
+ const cfgs=[
+ {type:"line",data:{labels:lab,datasets:[{label:"AC",data:r.AC,borderColor:C[0],backgroundColor:C[0],tension:.25}]},options:ax("Q ("+uq+")","AC ("+uc+")")},
+ {type:"line",data:{labels:lab,datasets:[{label:"AC",data:r.AC,borderColor:C[0],backgroundColor:C[0],tension:.25},{label:"MC",data:r.MC.map(v=>isFinite(v)?v:null),borderColor:C[1],backgroundColor:C[1],tension:.25}]},options:ax("Q ("+uq+")",uc)},
+ {type:"bar",data:{labels:lab,datasets:[{label:"TC",data:r.TC,backgroundColor:C[2]}]},options:ax("Q ("+uq+")","TC ("+uc+")")},
+ (()=>{const lx=r.Q.map(Math.log),mn=Math.min(...lx),mxv=Math.max(...lx);return{type:"scatter",data:{datasets:[{label:t("obs"),data:lx.map((v,i)=>({x:v,y:Math.log(r.TC[i])})),backgroundColor:C[0],pointRadius:5},{label:t("fit"),type:"line",data:[{x:mn,y:r.a+r.b*mn},{x:mxv,y:r.a+r.b*mxv}],borderColor:C[1],pointRadius:0,datalabels:{display:false}}]},options:ax("ln(Q)","ln(TC)",{x:{title:{display:true,text:"ln(Q)"}},y:{}})}})(),
+ {type:"bar",data:{labels:lab.slice(1),datasets:[{label:"Ec",data:r.Ec.slice(1),backgroundColor:r.Ec.slice(1).map(v=>v<0.99?C[2]:v>1.01?C[1]:"#888")},{type:"line",label:t("one"),data:r.Ec.slice(1).map(()=>1),borderColor:"#444",borderDash:[6,4],pointRadius:0,datalabels:{display:false}}]},options:ax("Q ("+uq+")","Ec")},
+ (()=>{const mn=Math.min(...r.Q),mxv=Math.max(...r.Q),k=Math.exp(r.a),pts=[];for(let i=0;i<=40;i++){const q=mn+(mxv-mn)*i/40;pts.push({x:q,y:k*q**r.b})}return{type:"scatter",data:{datasets:[{label:t("obs"),data:r.Q.map((q,i)=>({x:q,y:r.TC[i]})),backgroundColor:C[0],pointRadius:5},{label:"TC = a·Q^b",type:"line",data:pts,borderColor:C[1],pointRadius:0,datalabels:{display:false}}]},options:ax("Q ("+uq+")","TC ("+uc+")")}})()];
+ $("cg").innerHTML=cfgs.map((_,i)=>'<div class="ch"><h3>'+esc(t("ch")[i])+'</h3><div class="cv"><canvas id="c'+i+'"></canvas></div><div class="bar"><label><input type="checkbox" id="k'+i+'" onchange="tog('+i+')"> '+t("lab")+'</label><button onclick="png('+i+')">'+t("png")+'</button></div></div>').join("");
+ cfgs.forEach((c,i)=>{c.plugins=[bg];c.options.plugins={legend:{display:c.data.datasets.length>1},datalabels:{display:false,color:"#222",anchor:"end",align:"top",font:{size:10},formatter:fm}};c.options.plugins.legend.labels={color:"#222"};
+  for(const s of Object.values(c.options.scales)){s.ticks={color:"#222"};s.title.color="#222"}
+  charts.push(new Chart($("c"+i),c))});
+}
+function tog(i){charts[i].options.plugins.datalabels.display=$("k"+i).checked;charts[i].update()}
+function png(i){charts[i].canvas.toBlob(b=>save("chart_"+(i+1)+".png",b),"image/png")}
+function toggleLang(){setLang(lang=="th"?"en":"th")}
+function setLang(l){lang=l;document.documentElement.lang=l;document.querySelectorAll("[data-k]").forEach(e=>e.textContent=t(e.dataset.k));$("lg").textContent=l=="th"?"English":"ภาษาไทย";if(R)render()}
+setLang("th");
+</script></body></html>
